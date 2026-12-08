@@ -84,7 +84,7 @@ jobs:
           node-version: 20
 
       - name: Syntax check
-        run: node --check engine.js
+        run: node --check web/engine.js
 
       - name: Conformance checks
         run: node scripts/check-js.js

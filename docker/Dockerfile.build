@@ -55,7 +55,7 @@ COPY . .
 RUN cargo fetch \
     && cargo fetch --manifest-path wasm/Cargo.toml \
     && ./scripts/build-wasm.sh \
-    && node --check engine.js
+    && node --check web/engine.js
 
 COPY docker/entrypoint-build.sh /usr/local/bin/entrypoint-build
 RUN chmod +x /usr/local/bin/entrypoint-build

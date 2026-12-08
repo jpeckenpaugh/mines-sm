@@ -21,7 +21,7 @@ const URL = `http://127.0.0.1:${PORT}/`;
 
 function startServer() {
   const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
-    cwd: ROOT,
+    cwd: path.join(ROOT, "web"),
     stdio: "ignore",
   });
   return server;

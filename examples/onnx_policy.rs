@@ -1,7 +1,7 @@
 //! Evaluate a real ONNX policy checkpoint against the engine.
 //!
 //! This is the "built-in ONNX policy evaluation example": it loads a policy
-//! shipped in [`models/`](../models), encodes the engine state into
+//! shipped in [`web/models/`](../web/models), encodes the engine state into
 //! the frozen 8-channel feature tensor, runs inference with tract (pure Rust,
 //! no native runtime), masks illegal actions, and plays the board to terminal.
 //!

@@ -4,11 +4,11 @@
  *
  * Produces a consistent demo bundle for a project repo:
  *
- *   demos/latest/demo.webm        ~25-30s silent 16:10 screen recording
- *   demos/latest/thumb.webp       1280x800 WebP card thumbnail
- *   demos/latest/poster.webp      960x600 WebP poster
- *   demos/latest/manifest.json    labels, timings, git revision
- *   demos/latest/gallery/*.png    labeled stills captured during the demo
+ *   docs/assets/demos/latest/demo.webm        ~25-30s silent 16:10 screen recording
+ *   docs/assets/demos/latest/thumb.webp       1280x800 WebP card thumbnail
+ *   docs/assets/demos/latest/poster.webp      960x600 WebP poster
+ *   docs/assets/demos/latest/manifest.json    labels, timings, git revision
+ *   docs/assets/demos/latest/gallery/*.png    labeled stills captured during the demo
  *
  * The project-specific parts live in scripts/showcase.config.mjs. The runner
  * starts a local static server (or uses --url), drives a headless Chromium
@@ -62,7 +62,7 @@ const args = parseArgs(process.argv.slice(2));
 const configPath = path.resolve(ROOT, args.config || "scripts/showcase.config.mjs");
 const config = (await import(pathToFileURL(configPath).href)).default;
 const VIEW = config.viewport || { width: 1280, height: 800 };
-const OUT = path.resolve(ROOT, args.out || config.out || "demos/latest");
+const OUT = path.resolve(ROOT, args.out || config.out || "docs/assets/demos/latest");
 const GALLERY = path.join(OUT, "gallery");
 const DURATION_MS = Number(args.duration || config.durationMs || 30000);
 const KEEP_RAW = Boolean(args.keepRaw);

@@ -49,7 +49,7 @@ fn one() -> u8 {
 }
 
 fn default_model() -> String {
-    "models/policy-m2.onnx".to_string()
+    "web/models/policy-m2.onnx".to_string()
 }
 
 fn default_max_steps() -> usize {

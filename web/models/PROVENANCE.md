@@ -27,7 +27,7 @@ not copied into this repository.
 ## Feature contract
 
 The browser encoder is [`featurize.js`](../featurize.js); the Rust example
-encoder is `examples/common/mod.rs`. Both implement the same frozen channels:
+encoder is [`examples/common/mod.rs`](../../examples/common/mod.rs). Both implement the same frozen channels:
 
 | Channel | Meaning |
 | --- | --- |
@@ -40,7 +40,7 @@ encoder is `examples/common/mod.rs`. Both implement the same frozen channels:
 | 6 | revealed-count / 64 (broadcast) |
 | 7 | constant 1 |
 
-`models/feature-goldens.json` pins the encoder output for a few seeds; CI
+`feature-goldens.json` pins the encoder output for a few seeds; CI
 compares the JS encoder against those vectors.
 
 ## Licensing

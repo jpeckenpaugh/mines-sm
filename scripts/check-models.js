@@ -18,15 +18,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import "../engine.js";
-import "../featurize.js";
+import "../web/engine.js";
+import "../web/featurize.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const WEB = path.join(ROOT, "web");
 const manifest = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "models/manifest.json"), "utf8"),
+  fs.readFileSync(path.join(WEB, "models/manifest.json"), "utf8"),
 );
 const goldens = JSON.parse(
-  fs.readFileSync(path.join(ROOT, "models/feature-goldens.json"), "utf8"),
+  fs.readFileSync(path.join(WEB, "models/feature-goldens.json"), "utf8"),
 );
 
 let failed = 0;
@@ -63,7 +64,7 @@ check("checkpoint ids are m0..m8", () => {
 
 for (const ckpt of manifest.checkpoints) {
   check(`file ${ckpt.file}`, () => {
-    const file = path.join(ROOT, ckpt.file);
+    const file = path.join(WEB, ckpt.file);
     assert(fs.existsSync(file), "missing");
     const bytes = fs.readFileSync(file);
     assert(bytes.length === ckpt.size_bytes, `size ${bytes.length} != ${ckpt.size_bytes}`);

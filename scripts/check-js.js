@@ -15,7 +15,7 @@
 // (it must run unmodified in a browser <script> tag) and exposes its API on
 // `globalThis.Minesweeper` when `module.exports` is unavailable. Import it for
 // its side effect, then read the API off the global.
-import "../engine.js";
+import "../web/engine.js";
 
 const { runConformance } = globalThis.Minesweeper;
 

@@ -10,7 +10,6 @@ categories = ["game-engines", "no-std", "science"]
 
 [lib]
 name = "mine_sm"
-path = "lib.rs"
 
 [dependencies]
 # Optional: only pulled in by the `onnx-example` feature, so the library stays

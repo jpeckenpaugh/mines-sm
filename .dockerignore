@@ -6,6 +6,6 @@ node_modules/
 __pycache__/
 *.pyc
 dist/
-demos/
+docs/assets/demos/
 *.zip
 .DS_Store

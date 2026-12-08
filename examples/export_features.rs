@@ -1,10 +1,10 @@
 //! Emit the frozen 512-float policy feature tensor for a few boards.
 //!
-//! Used to regenerate `models/feature-goldens.json`, which the Node model check
+//! Used to regenerate `web/models/feature-goldens.json`, which the Node model check
 //! compares against `featurize.js` so the browser encoder cannot drift from the
 //! Rust one.
 //!
-//!     cargo run --example export_features > models/feature-goldens.json
+//!     cargo run --example export_features > web/models/feature-goldens.json
 
 mod common;
 

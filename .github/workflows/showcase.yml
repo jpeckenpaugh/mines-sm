@@ -1,14 +1,14 @@
 name: showcase
 
 # Records a 30s demo video, a 16:10 thumbnail, and labeled gallery stills into
-# demos/latest/. Manual dispatch only: showcase media is large and only needs
+# docs/assets/demos/latest/. Manual dispatch only: showcase media is large and only needs
 # to change when the product visibly changes.
 
 on:
   workflow_dispatch:
     inputs:
       commit:
-        description: Commit demos/latest back to main
+        description: Commit docs/assets/demos/latest back to main
         type: boolean
         default: false
 
@@ -58,7 +58,7 @@ jobs:
         if: always()
         with:
           name: showcase
-          path: demos/latest
+          path: docs/assets/demos/latest
           retention-days: 30
 
       - name: Commit showcase media
@@ -66,6 +66,6 @@ jobs:
         run: |
           git config user.name "livive-showcase[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add demos/latest
+          git add docs/assets/demos/latest
           git commit -m "chore(showcase): refresh demo media [skip ci]" || exit 0
           git push

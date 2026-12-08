@@ -19,6 +19,7 @@ import threading
 import webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = ROOT / "web"
 
 
 def main() -> None:
@@ -29,12 +30,12 @@ def main() -> None:
     args = parser.parse_args()
 
     handler = functools.partial(
-        http.server.SimpleHTTPRequestHandler, directory=str(ROOT)
+        http.server.SimpleHTTPRequestHandler, directory=str(SITE)
     )
     server = http.server.ThreadingHTTPServer((args.bind, args.port), handler)
     url = f"http://localhost:{args.port}/"
 
-    print(f"serving {ROOT} at {url} (Ctrl+C to stop)")
+    print(f"serving {SITE} at {url} (Ctrl+C to stop)")
     if not args.no_open:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
     try:

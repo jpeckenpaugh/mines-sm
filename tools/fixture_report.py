@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Inspect and smoke-check the checked-in ONNX policy fixture.
 
-The fixture is `models/policy-m2.onnx`, a convolutional behaviour-
+The fixture is `web/models/policy-m2.onnx`, a convolutional behaviour-
 cloning policy from the mines-livive-net player. This script has two jobs:
 
 1. Report the graph contract (opset, input/output names and shapes) using the
@@ -12,7 +12,7 @@ cloning policy from the mines-livive-net player. This script has two jobs:
 Run (Python pinned to 3.12 via .python-version / uv.lock):
 
     uv run tools/fixture_report.py
-    uv run tools/fixture_report.py --model models/policy-m2.onnx
+    uv run tools/fixture_report.py --model web/models/policy-m2.onnx
 
 Exits non-zero if the input is not [1, 8, 8, 8] float32 or the output is not
 [1, 64] float32.

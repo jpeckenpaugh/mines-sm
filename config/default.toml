@@ -14,6 +14,6 @@ max_strikes = 1
 [policy]
 # ONNX policy checkpoint used by `cargo run --example onnx_policy`.
 # Relative paths resolve against the repository root.
-model = "models/policy-m2.onnx"
+model = "web/models/policy-m2.onnx"
 # Safety cap on the example's play-out loop.
 max_steps = 300

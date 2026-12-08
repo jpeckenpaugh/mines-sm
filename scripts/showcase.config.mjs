@@ -1,6 +1,7 @@
 export default {
   key: "mines-sm",
-  serve: { dir: "." },
+  serve: { dir: "web" },
+  out: "docs/assets/demos/latest",
   viewport: { width: 1280, height: 800 },
   durationMs: 30000,
   settleMs: 1200,
