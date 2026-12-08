@@ -76,3 +76,5 @@ docker/     build and play images
 ## License
 
 Licensed under either of MIT or Apache-2.0, at your option.
+
+[![Mapped by AI-Atlas](https://getaiatlas.com/api/badge/jpeckenpaugh/mines-sm)](https://getaiatlas.com/projects/jpeckenpaugh/mines-sm)
