@@ -1,0 +1,10 @@
+# Default configuration for mines-sm
+
+[board]
+rows = 8
+cols = 8
+default_bombs = 10
+
+[server]
+host = "127.0.0.1"
+port = 8080
