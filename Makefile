@@ -16,7 +16,7 @@ PORT  ?= 8080
 CONFIG ?= config/default.toml
 
 .PHONY: all check fmt clippy test js exhaustive onnx python wasm serve play stop \
-        build-env ci-full clean
+        build-env ci-full banner demo-gif clean
 
 all: check
 
@@ -43,6 +43,12 @@ onnx:
 
 python:
 	uv run --frozen tools/fixture_report.py
+
+banner:
+	npm run banner
+
+demo-gif:
+	./scripts/make-demo-gif.sh
 
 wasm:
 	./scripts/build-wasm.sh

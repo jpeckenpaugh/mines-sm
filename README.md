@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://www.livive.net/">
+    <img src="docs/assets/livive-banner.png" alt="Livive — interactive portfolio of games, AI/ML, vision, language, and dev tools" width="100%">
+  </a>
+</p>
+
 # mine-sm
 
 A deterministic, `no_std` 8×8 Minesweeper **state machine** for reinforcement
@@ -10,7 +16,12 @@ learning — plus a browser harness where nine ONNX policies play it.
 **▶ [Play in the browser](https://mines-sm.livive.net/)** — step a model, watch it
 solve, inspect the observation and action mask, run the conformance checks.
 
-<img src="docs/assets/demos/latest/thumb.webp" alt="mine-sm browser harness" width="720" />
+<p align="center">
+  <a href="https://mines-sm.livive.net/">
+    <img src="docs/assets/demos/latest/demo.gif" alt="30-second mine-sm harness demo: winning and losing lines, observation and action mask, conformance checks" width="100%">
+  </a>
+</p>
+<p align="center"><sub>30-second harness demo · <a href="https://mines-sm.livive.net/">Play live</a> · <a href="https://www.livive.net/p/mines-sm/">Livive project page</a></sub></p>
 
 ## What it is
 

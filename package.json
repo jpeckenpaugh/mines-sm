@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "showcase": "node scripts/record-showcase.mjs",
+    "banner": "node scripts/make-banner.mjs",
     "check:models": "node scripts/check-models.js",
     "smoke": "node scripts/smoke-ui.mjs"
   },

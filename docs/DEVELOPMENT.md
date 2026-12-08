@@ -66,6 +66,8 @@ npm ci                 # Playwright + showcase dependencies
 npm run check:models   # manifest, hashes, encoder parity
 npm run smoke          # headless Chromium + real ONNX inference
 npm run showcase       # record the 30s demo bundle
+npm run banner         # regenerate the Livive README banner
+make demo-gif          # rebuild the README gameplay GIF from the webm
 ```
 
 The showcase recorder writes to `docs/assets/demos/latest/`; the README hero
