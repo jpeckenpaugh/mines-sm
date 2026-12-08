@@ -2,17 +2,17 @@ name: mine-sm
 
 services:
   # Reproducible Rust + Node + Python 3.12 toolchain.
-  #   docker compose run --rm build          # fast gate (ci)
-  #   docker compose run --rm build ci-full  # + exhaustive suites + ONNX example
-  #   docker compose run --rm build shell    # interactive
+  #   docker compose -f docker/compose.yaml run --rm build          # fast gate
+  #   docker compose -f docker/compose.yaml run --rm build ci-full  # + exhaustive
+  #   docker compose -f docker/compose.yaml run --rm build shell    # interactive
   build:
     build:
-      context: .
+      context: ..
       dockerfile: docker/Dockerfile.build
     image: mine-sm-build:local
     working_dir: /work
     volumes:
-      - .:/work
+      - ..:/work
       # Isolated Linux target dir: never mix host (macOS) artifacts into it.
       - cargo-target:/work/target
       - cargo-registry:/usr/local/cargo/registry
@@ -22,10 +22,10 @@ services:
       UV_PROJECT_ENVIRONMENT: /opt/venv
 
   # Static play environment at http://localhost:8080.
-  #   docker compose up play
+  #   docker compose -f docker/compose.yaml up play
   play:
     build:
-      context: .
+      context: ..
       dockerfile: docker/Dockerfile.play
     image: mine-sm-play:local
     ports:

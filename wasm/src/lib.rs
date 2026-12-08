@@ -1,7 +1,7 @@
 //! WebAssembly surface for the `mine-sm` engine.
 //!
 //! This is a thin adapter, kept out of the core crate so the library stays
-//! dependency-free and `no_std`. Build with `scripts/build-wasm.sh` (or
+//! dependency-free and `no_std`. Build with `tools/build-wasm.sh` (or
 //! `make wasm`), which emits an ES module plus `.wasm` into `dist/wasm/`.
 //!
 //! ```js

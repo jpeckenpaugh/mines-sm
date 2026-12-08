@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use mine_sm::BoardState;
 
-/// Run parameters, loaded from `config/default.toml` unless `--config` is
+/// Run parameters, loaded from `examples/config/default.toml` unless `--config` is
 /// passed. Keeping them in a file means examples can be re-run without edits.
 #[derive(Debug, serde::Deserialize)]
 pub struct Config {
@@ -86,7 +86,7 @@ pub fn config_path() -> PathBuf {
             }
         }
     }
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("config/default.toml")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/config/default.toml")
 }
 
 /// Frozen 8-channel feature tensor for the 8x8 policy, in NCHW order

@@ -1,7 +1,7 @@
 # Play environment: serves the static harness on http://localhost:8080.
 #
 # The browser page is plain HTML + JS, so nginx is all that is needed. Open the
-# URL after `docker compose up play` (or run `make play`, which also opens a
+# URL after `docker compose -f docker/compose.yaml up play` (or run `make play`, which also opens a
 # browser on the host — a container cannot launch the host's browser itself).
 #
 #   docker build -f docker/Dockerfile.play -t mine-sm-play .

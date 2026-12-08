@@ -10,9 +10,9 @@ For a readable pass/fail summary (fmt, clippy, and tests in one go — useful
 because `cargo clippy` is silent when there are no findings):
 
 ```sh
-./scripts/check.sh              # fmt + clippy + tests (debug, fast)
-./scripts/check.sh --release    # same, compiled in release
-./scripts/check.sh --exhaustive # release + the #[ignore]d exhaustive suites
+./tools/check.sh              # fmt + clippy + tests (debug, fast)
+./tools/check.sh --release    # same, compiled in release
+./tools/check.sh --exhaustive # release + the #[ignore]d exhaustive suites
 ```
 
 Coverage is driven by **deterministic sampling**, so the default run is fast.
@@ -32,9 +32,9 @@ observation/action-mask encodings.
 ## Browser-side checks
 
 ```sh
-node scripts/check-js.js       # JS engine vs Rust conformance
-node scripts/check-models.js   # manifest, hashes, encoder goldens
-npm run smoke                  # headless Chromium + real ONNX inference
+node tools/check-js.js       # JS engine vs Rust conformance
+node tools/check-models.js   # manifest, hashes, encoder goldens
+npm --prefix tools run smoke                  # headless Chromium + real ONNX inference
 ```
 
 ## Eval coverage

@@ -69,7 +69,7 @@ tests/      unit, property, and exhaustive eval suites
 wasm/       wasm-bindgen adapter
 web/        browser harness, ONNX checkpoints, CNAME
 docs/       documentation and screenshots
-scripts/    build, check, smoke, and showcase tooling
+tools/    build, check, smoke, and showcase tooling
 docker/     build and play images
 ```
 

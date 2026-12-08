@@ -2,7 +2,6 @@
 name = "mine-sm-tools"
 version = "0.1.0"
 description = "Pinned Python tooling for the mine-sm ONNX fixture and feature contract"
-readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "MIT OR Apache-2.0" }
 dependencies = [

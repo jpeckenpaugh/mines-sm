@@ -32,27 +32,27 @@ jobs:
           cache: npm
 
       - name: Install npm dependencies
-        run: npm ci
+        run: npm --prefix tools ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
 
       - name: Install Chromium + ffmpeg
         run: |
-          npx playwright install --with-deps chromium
+          npm --prefix tools exec -- playwright install --with-deps chromium
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
 
       - name: Conformance checks
-        run: node scripts/check-js.js
+        run: node tools/check-js.js
 
       - name: Model library checks
-        run: node scripts/check-models.js
+        run: node tools/check-models.js
 
       - name: UI smoke (real ONNX inference)
-        run: npm run smoke
+        run: npm --prefix tools run smoke
 
       - name: Record showcase
-        run: npm run showcase
+        run: npm --prefix tools run showcase
 
       - uses: actions/upload-artifact@v4
         if: always()

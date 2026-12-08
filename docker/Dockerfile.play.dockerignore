@@ -1,0 +1,6 @@
+# Only the static site and the nginx config are needed for the play image.
+*
+!web/
+!web/**
+!docker/
+!docker/nginx.conf

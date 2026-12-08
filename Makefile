@@ -11,9 +11,10 @@
 #   make build-env    # run the fast CI gate inside the build container
 #   make ci-full      # build container: exhaustive + ONNX example as well
 
-CARGO ?= cargo
-PORT  ?= 8080
-CONFIG ?= config/default.toml
+CARGO   ?= cargo
+PORT    ?= 8080
+CONFIG  ?= examples/config/default.toml
+COMPOSE ?= docker compose -f docker/compose.yaml
 
 .PHONY: all check fmt clippy test js exhaustive onnx python wasm serve play stop \
         build-env ci-full banner demo-gif clean
@@ -32,8 +33,8 @@ test:
 	$(CARGO) test --workspace --all-targets
 
 js:
-	node scripts/check-js.js
-	node scripts/check-models.js
+	node tools/check-js.js
+	node tools/check-models.js
 
 exhaustive:
 	$(CARGO) test --release -- --ignored
@@ -42,34 +43,34 @@ onnx:
 	$(CARGO) run --example onnx_policy --features onnx-example -- --config $(CONFIG)
 
 python:
-	uv run --frozen tools/fixture_report.py
+	uv --project tools/python run --frozen tools/python/fixture_report.py
 
 banner:
-	npm run banner
+	npm --prefix tools run banner
 
 demo-gif:
-	./scripts/make-demo-gif.sh
+	./tools/make-demo-gif.sh
 
 wasm:
-	./scripts/build-wasm.sh
+	./tools/build-wasm.sh
 
 serve:
-	python3 scripts/serve.py --port $(PORT)
+	python3 tools/serve.py --port $(PORT)
 
 play:
-	docker compose up --build -d play
+	$(COMPOSE) up --build -d play
 	@python3 -c "import webbrowser; webbrowser.open('http://localhost:8080')"
 	@echo "playing at http://localhost:8080 (stop with 'make stop')"
 
 stop:
-	docker compose down
+	$(COMPOSE) down
 
 build-env:
-	docker compose run --rm build
+	$(COMPOSE) run --rm build
 
 ci-full:
-	docker compose run --rm build ci-full
+	$(COMPOSE) run --rm build ci-full
 
 clean:
 	$(CARGO) clean
-	rm -rf $(WASM_OUT) .venv
+	rm -rf dist tools/python/.venv

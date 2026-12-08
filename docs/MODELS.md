@@ -92,6 +92,6 @@ Input `[1, 8, 8, 8]` float32, output `[1, 64]` logits, opset 17.
 ## Checks
 
 ```sh
-node scripts/check-models.js   # manifest, sizes, sha256, encoder goldens
-npm run smoke                  # headless Chromium + real ONNX inference
+node tools/check-models.js   # manifest, sizes, sha256, encoder goldens
+npm --prefix tools run smoke                  # headless Chromium + real ONNX inference
 ```

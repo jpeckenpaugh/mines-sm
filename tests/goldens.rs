@@ -1,7 +1,7 @@
 //! Cross-language goldens shared with the browser harness.
 //!
 //! `engine.js` validates its own port against these same values in
-//! `scripts/check-js.js`. Pinning them here too means a change to either
+//! `tools/check-js.js`. Pinning them here too means a change to either
 //! implementation fails a test instead of drifting silently.
 //!
 //! Keep this table in sync with `GOLDENS` in `engine.js`.

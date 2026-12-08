@@ -10,7 +10,7 @@ so the surrounding pieces live where they belong:
 | Policy training, optimisers, RL algorithms | Consumer crates / notebooks, not this engine |
 | ONNX inference and side-by-side policy evaluation | [`mines-livive-net`](https://github.com/jpeckenpaugh/mines-livive-net) · <https://mines.livive.net/> |
 | Rendering, input, match play | Browser harness at <https://mines-sm.livive.net/> and `web/engine.js` |
-| WebAssembly adapter | `wasm/` (`wasm-bindgen` wrapper) built by [`scripts/build-wasm.sh`](../scripts/build-wasm.sh) |
+| WebAssembly adapter | `wasm/` (`wasm-bindgen` wrapper) built by [`tools/build-wasm.sh`](../tools/build-wasm.sh) |
 | Policy weights | `web/models/` (9 ONNX checkpoints + manifest + provenance) |
 | 6-sided and 3D variants | <https://gm.livive.net/> · <https://sd.livive.net/> |
 

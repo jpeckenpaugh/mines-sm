@@ -25,20 +25,20 @@ run_ci() {
     cargo test --workspace --all-targets
 
     echo "==> browser conformance"
-    node scripts/check-js.js
+    node tools/check-js.js
 
     echo "==> model library"
-    node scripts/check-models.js
+    node tools/check-models.js
 
     echo "==> wasm build"
     build_wasm
 
     echo "==> pinned Python fixture check"
-    uv run --frozen tools/fixture_report.py
+    uv --project tools/python run --frozen tools/python/fixture_report.py
 }
 
 build_wasm() {
-    ./scripts/build-wasm.sh
+    ./tools/build-wasm.sh
 }
 
 cmd="${1:-ci}"

@@ -59,7 +59,7 @@ const MIME = {
 };
 
 const args = parseArgs(process.argv.slice(2));
-const configPath = path.resolve(ROOT, args.config || "scripts/showcase.config.mjs");
+const configPath = path.resolve(ROOT, args.config || "tools/showcase.config.mjs");
 const config = (await import(pathToFileURL(configPath).href)).default;
 const VIEW = config.viewport || { width: 1280, height: 800 };
 const OUT = path.resolve(ROOT, args.out || config.out || "docs/assets/demos/latest");
