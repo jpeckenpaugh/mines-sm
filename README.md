@@ -1,4 +1,12 @@
-# mine-sm
+# mine-sm.livive.net
+
+This project has several incarnations:
+
+1.) Original Rust/Wasm State Machine to determine game state (for RL scenarios) - https://mines-sm.livive.net/
+2.) Side-by-side analysis of different trained ONNX models playing the same boards - https://mines.livive.net/
+3.) 6 Sided Minesweeper Godot Game Prototype (with it's own Rust no_std State Machine) - https://gm.livive.net/
+4.) 3D DepthSeeker Mines Concept Game in Python/Kivy - https://sd.livive.net/
+
 
 [![CI](https://github.com/jpeckenpaugh/mines-sm/actions/workflows/ci.yml/badge.svg)](https://github.com/jpeckenpaugh/mines-sm/actions/workflows/ci.yml)
 
