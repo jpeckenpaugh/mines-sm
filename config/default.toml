@@ -1,0 +1,19 @@
+# Default run parameters for the examples and local tooling.
+#
+# Pass `--config <path>` to any example to override this file. Keeping the
+# values here means a run never depends on editing example source.
+
+[engine]
+# Deterministic board seed (same seed -> same board, across native and Wasm).
+seed = 42
+# Number of mines on the 8x8 board (clamped to 63 by the engine).
+bombs = 10
+# 1 = classic sudden death, 3 = shielded (three strikes).
+max_strikes = 1
+
+[policy]
+# ONNX policy checkpoint used by `cargo run --example onnx_policy`.
+# Relative paths resolve against the repository root.
+model = "models/policy-m2.onnx"
+# Safety cap on the example's play-out loop.
+max_steps = 300

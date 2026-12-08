@@ -1,0 +1,11 @@
+target/
+.git/
+.github/
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+dist/
+demos/
+*.zip
+.DS_Store

@@ -45,6 +45,12 @@ jobs:
       - name: Conformance checks
         run: node scripts/check-js.js
 
+      - name: Model library checks
+        run: node scripts/check-models.js
+
+      - name: UI smoke (real ONNX inference)
+        run: npm run smoke
+
       - name: Record showcase
         run: npm run showcase
 

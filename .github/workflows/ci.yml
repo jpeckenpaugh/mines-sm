@@ -28,10 +28,50 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Tests
-        run: cargo test --all-targets
+        run: cargo test --workspace --all-targets
+
+  exhaustive:
+    name: Exhaustive (release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: exhaustive
+
+      # Enumerates the #[ignore]d families in release: the shielded 3-bomb grid
+      # (41,664) and all 4-, 5- and 6-bomb layouts (~0.6M, ~7.6M, ~75M boards).
+      # Roughly 2 minutes on GitHub-hosted CI.
+      - name: Full enumeration suites
+        run: cargo test --release -- --ignored
+
+  wasm:
+    name: Wasm build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.129
+
+      - name: Build wasm-bindgen bundle
+        run: ./scripts/build-wasm.sh
+
+      - name: ONNX policy example
+        run: cargo run -q --example onnx_policy --features onnx-example
 
   browser:
     name: Browser engine
@@ -48,3 +88,19 @@ jobs:
 
       - name: Conformance checks
         run: node scripts/check-js.js
+
+      - name: Model library + encoder checks
+        run: node scripts/check-models.js
+
+  python:
+    name: Python fixture (3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify pinned ONNX fixture
+        run: uv run --frozen tools/fixture_report.py

@@ -1,5 +1,15 @@
 /target
-Cargo.lock
+# Cargo.lock is committed: reproducible builds for the examples and tooling.
 
 # Showcase recorder dependencies
 node_modules/
+
+# Python tooling (pinned via uv.lock / .python-version)
+.venv/
+__pycache__/
+*.pyc
+
+# Local build artifacts
+/dist/
+
+.DS_Store

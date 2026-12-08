@@ -1,10 +1,11 @@
 //! Sampled eval coverage for **shielded rules** (`max_strikes = 3`).
 //!
 //! Shielded termination needs at least 3 distinct bombs, so this cannot reuse
-//! the 1- and 2-bomb grids. Enumerating `C(64,3) = 41664` is cheap, but we only
-//! need a sample: we take a **1% stride** (every 100th layout) of the minimal
-//! 3-bomb family, and add a small deterministic PRNG sample of 4..=8-bomb
-//! layouts to exercise the case where bombs remain after the game ends.
+//! the 1- and 2-bomb grids. The default run takes a **1% stride** (every 100th
+//! layout) of the minimal 3-bomb family, plus a small deterministic PRNG sample
+//! of 4..=8-bomb layouts to exercise the case where bombs remain after the game
+//! ends. The `#[ignore]`d tier enumerates all `C(64,3) = 41664` three-bomb
+//! layouts and runs in CI.
 //!
 //! For each sampled layout we verify the strike ladder under shielded rules:
 //! strike 1 and 2 survive, and strike 3 terminates in a loss.
@@ -42,6 +43,19 @@ fn sampled_layouts() -> Vec<u64> {
         }
     }
 
+    masks
+}
+
+/// Every three-bomb layout: `C(64,3) = 41664`, for the exhaustive CI tier.
+fn all_three_bomb_layouts() -> Vec<u64> {
+    let mut masks = Vec::with_capacity(41_664);
+    for a in 0..64u8 {
+        for b in (a + 1)..64u8 {
+            for c in (b + 1)..64u8 {
+                masks.push(bit(a) | bit(b) | bit(c));
+            }
+        }
+    }
     masks
 }
 
@@ -113,6 +127,31 @@ fn shielded_strike_ladder_survives_twice_then_loses() {
 
         assert!(board.is_terminal && !board.is_won, "k={k}");
         assert_eq!(board.strikes, 3, "k={k}");
+    }
+}
+
+#[test]
+#[ignore = "enumerates all 41664 3-bomb layouts; runs in the release CI tier"]
+fn shielded_strike_ladder_exhaustive_three_bombs() {
+    let masks = all_three_bomb_layouts();
+    assert_eq!(masks.len(), 41_664, "C(64,3)");
+
+    for mines in masks {
+        let (board, results) = shielded_strike_line(mines);
+
+        assert!(results[0].valid_move && !results[0].hit_bomb);
+        assert!(results[1].hit_bomb && !results[1].terminal);
+        assert!(results[2].hit_bomb && !results[2].terminal);
+        assert!(results[3].hit_bomb && results[3].terminal && !results[3].won);
+
+        assert_eq!(board.strikes, 3);
+        assert!(board.is_terminal && !board.is_won);
+        assert_eq!(board.detonated_mask.count_ones(), 3);
+        assert_eq!(
+            (board.mine_mask & !board.detonated_mask).count_ones(),
+            0,
+            "all three bombs detonated"
+        );
     }
 }
 

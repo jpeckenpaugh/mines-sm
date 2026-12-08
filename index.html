@@ -146,7 +146,37 @@
       .checks .ok { color: var(--good); } .checks .no { color: var(--bad); }
       .checks .detail { color: var(--muted); margin-left: auto; }
       .log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); min-height: 1.4em; }
-      .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      select, input[type="range"] { font: inherit; }
+      select {
+        background: var(--panel-2);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 9px;
+        max-width: 100%;
+      }
+      .pill {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 2px 8px;
+        margin-left: 8px;
+      }
+      .pill.loading { color: var(--accent); border-color: var(--accent); }
+      .pill.playing { color: var(--good); border-color: var(--good); }
+      .pill.done { color: var(--muted); }
+      .model-details { margin: 8px 0 0; font-size: 13px; }
+      .model-details div { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+      .model-details dt { color: var(--muted); }
+      .model-details dd { margin: 0; }
+      .model-desc { color: var(--text); margin: 8px 0; font-size: 13px; }
+      .lineage { color: var(--muted); font-size: 12px; margin: 8px 0 0; line-height: 1.5; }
+      .cell.ai-pick { outline: 2px solid var(--accent); outline-offset: -2px; }
     </style>
   </head>
   <body>
@@ -207,6 +237,37 @@
       <!-- RIGHT: agent views + auto-play + conformance -->
       <div class="board-wrap">
         <div class="card">
+          <h2>Watch a model solve <span class="pill" id="ai-status">idle</span></h2>
+          <div class="row">
+            <select id="ai-model" aria-label="policy checkpoint"></select>
+            <button id="ai-play" class="primary">Play</button>
+            <button id="ai-step">Step</button>
+            <button id="ai-reset">Reset</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label class="toggle"><input id="ai-fresh" type="checkbox" checked /> Fresh board</label>
+            <label class="toggle"><input id="ai-heat" type="checkbox" checked /> Confidence heatmap</label>
+            <label class="field"><span>Speed</span>
+              <input id="ai-speed" type="range" min="60" max="900" step="60" value="360" />
+            </label>
+          </div>
+          <div class="legend" id="ai-live">Pick a checkpoint, then Play.</div>
+        </div>
+
+        <div class="card">
+          <h2>Model library</h2>
+          <div class="model-desc" id="ai-summary">Loading manifest…</div>
+          <dl class="model-details" id="ai-details"></dl>
+          <p class="lineage">
+            Families: baseline (M0) · solver imitation (M1–M4) · RL fine-tunes of
+            M2 (M5/M6) · ablations (M7 wide kernel, M8 shallow). Eval figures are
+            reported for the source player; mine-sm uses a different seeded-board
+            engine, so local results will not match.
+            <a href="https://mines.livive.net/" target="_blank" rel="noopener">Full 9-model race &amp; training notes →</a>
+          </p>
+        </div>
+
+        <div class="card">
           <h2>Auto-play (ground truth, never guesses)</h2>
           <div class="row">
             <button id="auto-win">Play winning line</button>
@@ -240,10 +301,14 @@
       </div>
     </div>
 
+    <script src="featurize.js"></script>
+    <script src="policy.js"></script>
     <script src="engine.js"></script>
     <script>
       (function () {
         const M = window.Minesweeper;
+        const F = window.MinesFeatures;
+        const P = window.MinesPolicy;
         const NUM_CLASS = ["", "n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8"];
 
         const els = {
@@ -265,12 +330,35 @@
           autoWin: document.getElementById("auto-win"),
           autoLose: document.getElementById("auto-lose"),
           detonate: document.getElementById("detonate"),
+          aiModel: document.getElementById("ai-model"),
+          aiPlay: document.getElementById("ai-play"),
+          aiStep: document.getElementById("ai-step"),
+          aiReset: document.getElementById("ai-reset"),
+          aiFresh: document.getElementById("ai-fresh"),
+          aiHeat: document.getElementById("ai-heat"),
+          aiSpeed: document.getElementById("ai-speed"),
+          aiStatus: document.getElementById("ai-status"),
+          aiLive: document.getElementById("ai-live"),
+          aiSummary: document.getElementById("ai-summary"),
+          aiDetails: document.getElementById("ai-details"),
         };
 
         let board = null;
         let mode = "reveal";
         let busy = false;
         let cells = [];
+
+        // --- model playback state -------------------------------------------
+        const ai = {
+          manifest: null,
+          checkpoint: null,
+          policy: null,
+          policyId: null,
+          distribution: null,
+          running: false,
+          generation: 0,
+          lastCell: -1,
+        };
 
         // build the board DOM once
         for (let i = 0; i < 64; i++) {
@@ -286,11 +374,14 @@
           cells.push(b);
         }
 
-        function newGame() {
+        function newGame(seedOverride) {
+          if (seedOverride !== undefined) els.seed.value = String(seedOverride);
           const seed = Number(els.seed.value) || 0;
           const bombs = Math.max(0, Math.min(63, Number(els.bombs.value) || 0));
           const strikes = Math.max(1, Number(els.strikes.value) || 1);
           board = M.fromSeed(seed, bombs, strikes);
+          ai.distribution = null;
+          ai.lastCell = -1;
           render();
           setLog("New game: seed " + seed + ", " + bombs + " bombs, max_strikes " + strikes + ".");
         }
@@ -306,6 +397,8 @@
 
             c.className = "cell";
             c.textContent = "";
+            c.style.boxShadow = "";
+            if (i === ai.lastCell) c.classList.add("ai-pick");
             if (detonated) {
               c.classList.add("detonated");
               c.textContent = "✸";
@@ -325,6 +418,19 @@
             els.mask.children[i].textContent = M.actionMask(board)[i] ? "1" : "0";
           }
 
+          if (els.aiHeat.checked && ai.distribution) {
+            for (let i = 0; i < 64; i++) {
+              const cb = M.bit(i);
+              const open = (board.revealed & cb) !== 0n || (board.flagged & cb) !== 0n;
+              if (open) continue;
+              const p = ai.distribution[i] || 0;
+              if (p > 0.001) {
+                cells[i].style.boxShadow =
+                  "inset 0 0 0 2px rgba(110, 168, 254, " + (0.12 + 0.8 * p).toFixed(3) + ")";
+              }
+            }
+          }
+
           els.moves.textContent = String(board.moveCount);
           els.strikesOut.textContent = board.strikes + "/" + board.maxStrikes;
           els.flags.textContent = String(M.popcount(board.flagged));
@@ -342,6 +448,13 @@
           els.autoWin.disabled = busy || board.terminal;
           els.autoLose.disabled = busy || board.terminal;
           els.detonate.disabled = busy || board.terminal;
+
+          const lock = busy && !ai.running;
+          els.aiPlay.disabled = lock;
+          els.aiPlay.textContent = ai.running ? "Pause" : "Play";
+          els.aiStep.disabled = lock || ai.running;
+          els.aiReset.disabled = lock || ai.running;
+          els.aiModel.disabled = ai.running;
         }
 
         function setLog(msg) {
@@ -371,7 +484,12 @@
           doStep(i, action);
         }
 
-        function doStep(i, action) {
+        function doStep(i, action, fromAi) {
+          if (!fromAi) {
+            // Manual play invalidates the last model's confidence snapshot.
+            ai.distribution = null;
+            ai.lastCell = -1;
+          }
           const before = board.revealed;
           const r = M.step(board, action, i);
           if (r.newlyRevealed > 0) flash(createdCells(before, board.revealed));
@@ -420,6 +538,219 @@
           return new Promise((res) => setTimeout(res, ms));
         }
 
+        // --- model playback -------------------------------------------------
+        const FAMILY_LABELS = {
+          baseline: "Baseline",
+          "solver-imitation": "Solver imitation",
+          rl: "RL fine-tune",
+          ablation: "Ablation",
+        };
+        const FAMILY_ORDER = ["baseline", "solver-imitation", "rl", "ablation"];
+
+        function setAiStatus(text, klass) {
+          els.aiStatus.textContent = text;
+          els.aiStatus.className = "pill" + (klass ? " " + klass : "");
+        }
+
+        function formatBytes(n) {
+          if (!Number.isFinite(n)) return "—";
+          if (n < 1024) return n + " B";
+          if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+          return (n / 1048576).toFixed(2) + " MB";
+        }
+
+        function formatArch(a) {
+          if (!a) return "—";
+          const parts = [];
+          if (Number.isFinite(a.width)) parts.push("width " + a.width);
+          if (Array.isArray(a.layers)) parts.push(a.layers.length + " layers");
+          if (Number.isFinite(a.params)) parts.push(a.params.toLocaleString() + " params");
+          return parts.join(" · ") || "—";
+        }
+
+        function formatTraining(t) {
+          if (!t) return "—";
+          const parts = [];
+          if (Number.isFinite(t.games)) parts.push(t.games.toLocaleString() + " games");
+          if (Number.isFinite(t.epochs)) parts.push(t.epochs + " epochs");
+          if (Number.isFinite(t.lr)) parts.push("lr " + t.lr);
+          if (t.target) parts.push("target " + t.target);
+          return parts.join(" · ") || "—";
+        }
+
+        function formatEval(e) {
+          if (!e) return "—";
+          const pct = (v) => (Number.isFinite(v) ? (v * 100).toFixed(1) + "%" : "—");
+          const num = (v) => (Number.isFinite(v) ? v.toFixed(1) : "—");
+          return (
+            "win " + pct(e.win_rate) +
+            " · mine-hit " + pct(e.mine_hit_rate) +
+            " · avg safe " + num(e.avg_safe_reveals)
+          );
+        }
+
+        function renderDetails(ckpt) {
+          if (!ckpt) {
+            els.aiSummary.textContent = "No checkpoints found in models/manifest.json.";
+            els.aiDetails.replaceChildren();
+            return;
+          }
+          els.aiSummary.textContent = ckpt.description || ckpt.label || "—";
+          const rows = [
+            ["Checkpoint", ckpt.label || ckpt.id],
+            ["Family", FAMILY_LABELS[ckpt.family] || ckpt.family || "—"],
+            ["Method", ckpt.method || "—"],
+            ["Architecture", formatArch(ckpt.architecture)],
+            ["Training", formatTraining(ckpt.training)],
+            ["Reported eval", formatEval(ckpt.eval)],
+            ["File", ckpt.file + " · " + formatBytes(ckpt.size_bytes)],
+          ];
+          els.aiDetails.replaceChildren();
+          for (const [key, value] of rows) {
+            const row = document.createElement("div");
+            const dt = document.createElement("dt");
+            dt.textContent = key;
+            const dd = document.createElement("dd");
+            dd.textContent = value;
+            row.append(dt, dd);
+            els.aiDetails.appendChild(row);
+          }
+        }
+
+        async function loadManifest() {
+          try {
+            const res = await fetch("models/manifest.json", { cache: "no-cache" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            ai.manifest = await res.json();
+          } catch (err) {
+            els.aiSummary.textContent = "Could not load models/manifest.json: " + err.message;
+            setAiStatus("offline", "");
+            return;
+          }
+
+          const groups = new Map(FAMILY_ORDER.map((f) => [f, []]));
+          for (const ckpt of ai.manifest.checkpoints) {
+            if (!groups.has(ckpt.family)) groups.set(ckpt.family, []);
+            groups.get(ckpt.family).push(ckpt);
+          }
+
+          const previous = els.aiModel.value;
+          els.aiModel.replaceChildren();
+          for (const [family, list] of groups) {
+            if (!list.length) continue;
+            const group = document.createElement("optgroup");
+            group.label = FAMILY_LABELS[family] || family;
+            for (const ckpt of list) {
+              const option = document.createElement("option");
+              option.value = ckpt.id;
+              option.textContent = ckpt.label || ckpt.id;
+              group.appendChild(option);
+            }
+            els.aiModel.appendChild(group);
+          }
+
+          const ids = ai.manifest.checkpoints.map((c) => c.id);
+          const wanted = ids.includes(previous) ? previous : ids.includes("m2") ? "m2" : ids[0];
+          els.aiModel.value = wanted;
+          selectCheckpoint(wanted);
+        }
+
+        function selectCheckpoint(id) {
+          const ckpt = ai.manifest.checkpoints.find((c) => c.id === id) || null;
+          ai.checkpoint = ckpt;
+          ai.distribution = null;
+          ai.lastCell = -1;
+          renderDetails(ckpt);
+          setAiStatus(ai.policyId === id ? "ready" : "idle", "");
+          els.aiLive.textContent = ckpt
+            ? "Selected " + (ckpt.label || id) + " — press Play or Step."
+            : "Pick a checkpoint, then Play.";
+          render();
+        }
+
+        async function ensurePolicy() {
+          const id = els.aiModel.value;
+          if (!id) throw new Error("no checkpoint selected");
+          if (ai.policy && ai.policyId === id) return ai.policy;
+          setAiStatus("loading", "loading");
+          els.aiLive.textContent = "Loading " + id + " (ONNX Runtime + checkpoint)…";
+          const policy = await P.loadPolicy(id);
+          ai.policy = policy;
+          ai.policyId = id;
+          setAiStatus("ready", "");
+          return policy;
+        }
+
+        async function aiStepOnce() {
+          if (board.terminal) return false;
+          const policy = await ensurePolicy();
+          const features = F.encode(board);
+          const mask = M.actionMask(board);
+          const { cell, confidence, distribution } = await policy.act(features, mask);
+          ai.distribution = distribution;
+          ai.lastCell = cell;
+          const r = doStep(cell, "reveal", true);
+          const pct = (confidence * 100).toFixed(1);
+          setLog(
+            policy.id + " reveal " + cell + " · confidence " + pct + "%" +
+            (r.hitBomb ? " · hit bomb" : "") +
+            (r.terminal ? " [terminal: " + (r.won ? "won" : "lost") + "]" : "")
+          );
+          els.aiLive.textContent =
+            "confidence " + pct + "% · move " + board.moveCount +
+            " · revealed " + M.popcount(board.revealed & ~board.mineMask) + "/" +
+            (64 - M.popcount(board.mineMask));
+          return !r.terminal;
+        }
+
+        function nextSeed() {
+          return (Number(els.seed.value) || 0) + 1;
+        }
+
+        async function toggleAi() {
+          if (ai.running) {
+            ai.running = false;
+            ai.generation++;
+            busy = false;
+            setAiStatus("paused", "");
+            render();
+            return;
+          }
+
+          if (els.aiFresh.checked || board.terminal) newGame(nextSeed());
+          ai.running = true;
+          busy = true;
+          const generation = ++ai.generation;
+          setAiStatus("playing", "playing");
+          render();
+
+          try {
+            while (ai.running && generation === ai.generation && !board.terminal) {
+              await aiStepOnce();
+              render();
+              if (!board.terminal) {
+                await sleep(Number(els.aiSpeed.value) || 360);
+              }
+            }
+            if (generation === ai.generation) {
+              ai.running = false;
+              busy = false;
+              setAiStatus(board.won ? "won" : "lost", "done");
+              els.aiLive.textContent =
+                (board.won ? "Solved" : "Lost") + " in " + board.moveCount +
+                " moves · strikes " + board.strikes + "/" + board.maxStrikes;
+              render();
+            }
+          } catch (err) {
+            ai.running = false;
+            busy = false;
+            setAiStatus("error", "");
+            els.aiLive.textContent = "Model error: " + err.message;
+            setLog("model error: " + err.message);
+            render();
+          }
+        }
+
         // buttons
         document.getElementById("new").addEventListener("click", () => {
           if (!busy) newGame();
@@ -439,6 +770,28 @@
           if (bomb >= 0) doStep(bomb, "reveal");
         });
         els.runChecks.addEventListener("click", runChecksAndRender);
+
+        els.aiPlay.addEventListener("click", toggleAi);
+        els.aiStep.addEventListener("click", async () => {
+          if (busy || board.terminal) return;
+          try {
+            await aiStepOnce();
+            render();
+          } catch (err) {
+            setAiStatus("error", "");
+            els.aiLive.textContent = "Model error: " + err.message;
+            setLog("model error: " + err.message);
+          }
+        });
+        els.aiReset.addEventListener("click", () => {
+          if (busy) return;
+          ai.generation++;
+          ai.running = false;
+          newGame();
+          setAiStatus("idle", "");
+        });
+        els.aiModel.addEventListener("change", () => selectCheckpoint(els.aiModel.value));
+        els.aiHeat.addEventListener("change", render);
 
         // observation / mask grids
         for (let i = 0; i < 64; i++) {
@@ -468,6 +821,7 @@
 
         newGame();
         runChecksAndRender();
+        loadManifest();
       })();
     </script>
   </body>

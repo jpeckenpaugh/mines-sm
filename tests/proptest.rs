@@ -314,7 +314,13 @@ proptest! {
         if board.is_won {
             prop_assert!(board.revealed_mask & !board.mine_mask == !board.mine_mask);
             prop_assert_eq!(safe_revealed(&board), total_safe(&board));
-            prop_assert_eq!(board.detonated_mask, 0);
+            // A win is only possible while the strike budget is unspent. Under
+            // shielded rules an earlier detonation is allowed, so the board is
+            // not necessarily pristine; classic rules guarantee it is.
+            prop_assert!(board.strikes < board.rules.max_strikes);
+            if board.rules.max_strikes == 1 {
+                prop_assert_eq!(board.detonated_mask, 0);
+            }
         } else if board.is_terminal {
             prop_assert!(board.strikes >= board.rules.max_strikes);
             prop_assert!(!board.is_won);

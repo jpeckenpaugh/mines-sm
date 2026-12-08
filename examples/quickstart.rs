@@ -2,10 +2,16 @@
 //!
 //! Run with:
 //!     cargo run --example quickstart
+//!     cargo run --example quickstart -- --config my.toml
 //!
-//! This example only relies on the crate's public API and uses `std` (the
-//! library itself is `no_std`).
+//! Run parameters come from `config/default.toml`, so re-running with a
+//! different seed or rule set never requires editing this file. This example
+//! only relies on the crate's public API and uses `std` (the library itself is
+//! `no_std`).
 
+mod common;
+
+use common::{config_path, Config};
 use mine_sm::{Action, ActionType, BoardState, Rules};
 
 /// Render the board from the *observable* layer only (what an agent would see).
@@ -38,8 +44,19 @@ fn render(board: &BoardState) -> String {
 }
 
 fn main() {
-    // Deterministic board: seed 42, 10 bombs, classic sudden-death rules.
-    let mut board = BoardState::new(42, 10, Rules::default());
+    let cfg = Config::load(&config_path()).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(2);
+    });
+
+    // Deterministic board, configured in config/default.toml (seed/bombs/rules).
+    let mut board = BoardState::new(
+        cfg.engine.seed,
+        cfg.engine.bombs,
+        Rules {
+            max_strikes: cfg.engine.max_strikes.max(1),
+        },
+    );
 
     println!("== initial (agent view) ==");
     print!("{}", render(&board));

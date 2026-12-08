@@ -1,15 +1,14 @@
 # mine-sm.livive.net
 
-This project has several incarnations:
+A deterministic, `no_std` 8×8 Minesweeper **state machine** for reinforcement
+learning — and the engine behind a small family of demos:
 
-1.) Original Rust/Wasm State Machine to determine game state (for RL scenarios) - https://mines-sm.livive.net/
-
-2.) Side-by-side analysis of different trained ONNX models playing the same boards - https://mines.livive.net/
-
-3.) 6 Sided Minesweeper Godot Game Prototype (with it's own Rust no_std State Machine) - https://gm.livive.net/
-
-4.) 3D DepthSeeker Mines Concept Game in Python/Kivy - https://sd.livive.net/
-
+1. **Original Rust/Wasm state machine** (RL environment) — <https://mines-sm.livive.net/>
+2. **Side-by-side ONNX policy analysis** on identical boards —
+   <https://mines.livive.net/> · [source](https://github.com/jpeckenpaugh/mines-livive-net)
+3. **6-sided Minesweeper** Godot prototype, with its own `no_std` Rust state
+   machine — <https://gm.livive.net/>
+4. **3D DepthSeeker** Mines concept game, in Python/Kivy — <https://sd.livive.net/>
 
 [![CI](https://github.com/jpeckenpaugh/mines-sm/actions/workflows/ci.yml/badge.svg)](https://github.com/jpeckenpaugh/mines-sm/actions/workflows/ci.yml)
 
@@ -78,6 +77,96 @@ ends) lives in [`examples/quickstart.rs`](examples/quickstart.rs):
 cargo run --example quickstart
 ```
 
+## Reproducible runs
+
+Example runs take their parameters from [`config/default.toml`](config/default.toml)
+— seed, bomb count, strike rule, policy checkpoint, and step cap. Override the
+file instead of editing source:
+
+```sh
+cargo run --example quickstart -- --config config/default.toml
+cargo run --example onnx_policy --features onnx-example -- --config my.toml
+```
+
+## ONNX policy example
+
+[`examples/onnx_policy.rs`](examples/onnx_policy.rs) loads a real trained
+checkpoint shipped in [`models/`](models), encodes the
+board into the frozen 8-channel tensor, runs inference, masks illegal moves,
+and plays to terminal. Inference uses [tract](https://github.com/sonos/tract)
+(pure Rust, no native runtime), so the crate itself stays dependency-free:
+
+```sh
+cargo run --example onnx_policy --features onnx-example
+```
+
+The default checkpoint is `policy-m2.onnx` from the
+[`mines-livive-net`](https://github.com/jpeckenpaugh/mines-livive-net) player:
+input `[1, 8, 8, 8]` float32, output `[1, 64]` logits. The wrapper
+[`wasm/`](wasm) exposes the same engine to JavaScript via `wasm-bindgen`.
+
+## Model library & single-solve playback
+
+The browser harness can play **any one** of the nine imported checkpoints on a
+single board — a deliberate subset of the full arcade. `models/manifest.json`
+carries each checkpoint's family (baseline, solver imitation, RL fine-tune,
+ablation), method, architecture, training recipe, reported evaluation, size, and
+`sha256`; [`models/PROVENANCE.md`](models/PROVENANCE.md) records the source
+commit and pipeline.
+
+- **Lazy loading:** the 9 KB manifest loads with the page; a checkpoint (42 KB –
+  345 KB) is fetched only when selected. `onnxruntime-web` is pinned to 1.19.2
+  and forced single-threaded so it works on static hosting.
+- **Deterministic:** masked softmax over legal cells, lowest-index tie break, so
+  `(seed, checkpoint)` always plays the same line.
+- **Controls:** Play/Pause, Step, Reset, fresh-board toggle, speed, and a
+  confidence heatmap. Details for the selected checkpoint render below the
+  board, including its reported win rate.
+- **Honest evals:** figures come from the *mines-livive.net* engine
+  (mulberry32, forbidden first-click zone). `mine-sm` uses a different
+  seeded-board engine, so local outcomes are not re-benchmarks.
+
+For the full 9-model **concurrent race**, RACE mode, and training notes, see
+<https://mines.livive.net/>.
+
+`node scripts/check-models.js` validates the manifest, file sizes/hashes, the
+`[1,8,8,8] → [1,64]` contract, and compares `featurize.js` against Rust encoder
+goldens (`models/feature-goldens.json`). `npm run smoke` drives the real page in
+headless Chromium and runs live ONNX inference.
+
+## Python tooling (3.12)
+
+Python is only used to inspect and verify the ONNX fixture; the crate, examples,
+and CI do not require it. The interpreter is pinned in
+[`.python-version`](.python-version) (`3.12`) and dependencies are pinned in
+[`pyproject.toml`](pyproject.toml) + [`uv.lock`](uv.lock):
+
+```sh
+uv sync                 # creates .venv from the lockfile
+uv run tools/fixture_report.py
+```
+
+## Docker & wasm
+
+Two images, defined in [`docker/`](docker) and wired through
+[`docker-compose.yaml`](docker-compose.yaml):
+
+| Service | Purpose | Command |
+| --- | --- | --- |
+| `build` | Rust + wasm32 + Node 20 + Python 3.12 + uv | `docker compose run --rm build` |
+| `play` | Serves the harness at <http://localhost:8080> | `make play` (opens browser; `make stop` to shut down) |
+
+```sh
+make build-env   # fast gate: fmt, clippy, tests, JS conformance, wasm, fixture
+make ci-full     # + exhaustive suites and the ONNX example
+make wasm        # dist/wasm/mine_sm_wasm.js + mine_sm_wasm_bg.wasm
+make serve       # serve locally and open a browser (host, no Docker)
+```
+
+`make serve` runs [`scripts/serve.py`](scripts/serve.py) on the host so it can
+open your default browser; inside the container, open
+<http://localhost:8080> after `docker compose up play`.
+
 ## API
 
 | Item | Description |
@@ -145,9 +234,20 @@ because `cargo clippy` is silent when there are no findings):
 ```
 
 Coverage is driven by **deterministic sampling**, so the default run is fast.
-The exhaustive suites (which enumerate billions of boards) are never run unless
-you pass `--exhaustive`; each `#[ignore]`d test can also be run directly, e.g.
+Full enumeration of the larger bomb families is marked `#[ignore]` so it stays
+out of the local fast loop; run it with `--exhaustive` or per-suite, e.g.
 `cargo test --release --test eval_multi_bomb -- --ignored`.
+
+CI runs **both** tiers: the default suite in the `Rust` job and every
+`#[ignore]`d exhaustive suite in the `Exhaustive (release)` job.
+
+Browser-side checks:
+
+```sh
+node scripts/check-js.js       # JS engine vs Rust conformance
+node scripts/check-models.js   # manifest, hashes, encoder goldens
+npm run smoke                  # headless Chromium + real ONNX inference
+```
 
 The integration suite in [`tests/minesweeper.rs`](tests/minesweeper.rs) covers
 determinism, bomb placement/clamping, adjacency recomputation, the safe-first-
@@ -181,7 +281,7 @@ single-bomb set cannot (e.g. bombs at cells 0 and 9 win with trace
 `[1, 1, 59, 1]`). The file also verifies, via Burnside over the square's 8
 symmetries, that the 2016 layouts collapse to **278** canonical geometries.
 
-### Eval coverage: shielded rules (sampled)
+### Eval coverage: shielded rules (sampled + full 3-bomb enumeration in CI)
 
 Shielded-rule termination (`max_strikes = 3`) needs at least **three** distinct
 bombs, so it can't reuse the 1- and 2-bomb grids.
@@ -192,10 +292,11 @@ the game ends. For each it verifies the strike ladder — strike 1 and 2 survive
 strike 3 terminates in a loss — that the terminal state's detonated/revealed
 masks are consistent, and that shielded boards can still be won.
 
-Remaining out of scope: exhaustive `k >= 3` enumeration (`C(64,3) = 41664` and
-climbing fast) — sampling is the practical route there.
+The whole 3-bomb family is also enumerated exhaustively in the `#[ignore]`d CI
+tier (`shielded_strike_ladder_exhaustive_three_bombs`, all 41,664 layouts).
+Shielded cases with `k >= 4` remain sampled, since `C(64,k)` climbs fast.
 
-### Eval coverage: 4-bomb boards (sampled + exhaustive opt-in)
+### Eval coverage: 4-bomb boards (sampled + full enumeration in CI)
 
 `C(64, 4) = 635376` is too large for the default run, so
 [`tests/eval_four_bombs.rs`](tests/eval_four_bombs.rs) takes a **1% stride
@@ -240,7 +341,7 @@ stratified** grid over `k = 5..=10`. Shared test helpers live in
 - **Golden trajectories** for the curated ring layouts and deterministic
   sampled representatives.
 
-Exhaustive opt-in runs for k=5 and k=6 (release; ~5s and ~55s):
+Full enumeration for k=5 and k=6 (release; ~5s and ~55s, also run in CI):
 
 ```sh
 cargo test --release --test eval_multi_bomb -- --ignored
@@ -248,21 +349,39 @@ cargo test --release --test eval_multi_bomb -- --ignored
 
 [solver]: https://en.wikipedia.org/wiki/Minesweeper_(video_game)#Strategy
 
-## Scope & limitations
+## Scope
 
-- This is a **single-board state machine**, not a full game front-end or a
-  trained solver. It models one 8×8 board with `Reveal`/`Flag` actions.
-- The crate is deliberately dependency-free and `no_std`; it has no heap and no
-  I/O. Any policy training, ONNX runtime, or dataset pipeline belongs in a
-  separate crate that depends on this one.
-- ONNX policy evaluation is a documented use case but **no example ships in
-  version 0.1.0**. Adding a feature-gated evaluation example is tracked as a
-  follow-up.
-- Bomb placement clamps `num_bombs` to 63 so a seeded board always has at least
-  one safe cell. `from_mine_mask` accepts arbitrary masks, including the
-  unwinnable full-mine fixture.
-- Test coverage combines deterministic unit/eval suites with property-based
-  invariant tests; exhaustive enumeration is opt-in for the larger bomb counts.
+This repository is the **engine**, not the whole product. It models one 8×8
+board with `Reveal`/`Flag` actions and returns the agent-facing
+`[f32; 64]` observation and action mask. It is deliberately dependency-free and
+`no_std` (no heap, no I/O), so the surrounding pieces live where they belong:
+
+| Piece | Where it lives |
+| --- | --- |
+| Policy training, optimisers, RL algorithms | Consumer crates / notebooks, not this engine |
+| ONNX inference and side-by-side policy evaluation | [`mines-livive-net`](https://github.com/jpeckenpaugh/mines-livive-net) · <https://mines.livive.net/> |
+| Rendering, input, match play | Browser harness at <https://mines-sm.livive.net/> and `engine.js` in this repo |
+| WebAssembly adapter | `wasm/` (`wasm-bindgen` wrapper) built by [`scripts/build-wasm.sh`](scripts/build-wasm.sh) |
+| Policy weights | `models/` (9 ONNX checkpoints + manifest + provenance) |
+| 6-sided and 3D variants | <https://gm.livive.net/> · <https://sd.livive.net/> |
+
+A minimal caller that renders the board and plays greedily lives in
+[`examples/quickstart.rs`](examples/quickstart.rs).
+
+Engine-specific properties worth knowing:
+
+- **Single-board, deterministic.** One 8×8 board per instance; the same
+  `(seed, actions)` always produce the same game.
+- **Bomb count is clamped to 63** so a seeded board always has at least one safe
+  cell. `from_mine_mask` accepts arbitrary masks, including the unwinnable
+  full-mine fixture.
+- **Observation/action-mask only.** The crate emits the tensors a policy
+  consumes; it does not link an inference runtime. See the `mines-livive-net`
+  player above for a reference consumer.
+- **Tiered verification.** The default suite exhaustively covers all 1- and
+  2-bomb boards, plus a 1% stride sample of 3- and 4-bomb boards and stratified
+  + curated cases for 5–10 bombs. Full enumeration of the larger families runs
+  on every push in the `Exhaustive (release)` CI job — see [Testing](#testing).
 
 ## License
 
