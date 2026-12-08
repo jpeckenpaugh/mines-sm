@@ -28,7 +28,7 @@ import onnx
 import onnxruntime as ort
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL = ROOT / "examples" / "fixtures" / "policy-m1.onnx"
+DEFAULT_MODEL = ROOT / "models" / "policy-m2.onnx"
 
 
 def describe(model_path: Path) -> None:
