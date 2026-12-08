@@ -272,27 +272,45 @@ proptest! {
     ) {
         prop_assume!(mask != u64::MAX);
         let mut board = BoardState::from_mine_mask(mask, rules);
-        play(&mut board, &actions);
 
-        for cell in 0..64u8 {
-            let opened_zero = board.revealed_mask & bit(cell) != 0
-                && board.mine_mask & bit(cell) == 0
-                && board.adj_counts[cell as usize] == 0;
-            if !opened_zero {
+        // Check closure immediately after each reveal, while the flag state is
+        // still the state the cascade ran under. Checking only the final board
+        // is unsound: un-flagging a cell later leaves a legal hole next to an
+        // already-opened zero region.
+        for action in &actions {
+            if board.is_terminal {
+                break;
+            }
+            let before = board.revealed_mask;
+            let is_reveal = matches!(action.action_type, ActionType::Reveal);
+            board.step(*action);
+            if !is_reveal {
                 continue;
             }
 
-            let (neighbors, count) = neighbors(cell);
-            for &neighbor in &neighbors[..count as usize] {
-                let n_bit = bit(neighbor);
-                let blocked = board.flagged_mask & n_bit != 0 || board.mine_mask & n_bit != 0;
-                if !blocked {
-                    prop_assert!(
-                        board.revealed_mask & n_bit != 0,
-                        "cascade left neighbor {} of zero cell {} closed",
-                        neighbor,
-                        cell
-                    );
+            for cell in 0..64u8 {
+                let newly_revealed = board.revealed_mask & bit(cell) != 0
+                    && before & bit(cell) == 0;
+                let opened_zero = newly_revealed
+                    && board.mine_mask & bit(cell) == 0
+                    && board.adj_counts[cell as usize] == 0;
+                if !opened_zero {
+                    continue;
+                }
+
+                let (neighbors, count) = neighbors(cell);
+                for &neighbor in &neighbors[..count as usize] {
+                    let n_bit = bit(neighbor);
+                    let blocked =
+                        board.flagged_mask & n_bit != 0 || board.mine_mask & n_bit != 0;
+                    if !blocked {
+                        prop_assert!(
+                            board.revealed_mask & n_bit != 0,
+                            "cascade left neighbor {} of zero cell {} closed",
+                            neighbor,
+                            cell
+                        );
+                    }
                 }
             }
         }
